@@ -1,3 +1,4 @@
+export {isWinter, winterScene} from "./winter-backgrounds.js";
 import {renderMessage} from "./message-layout.js";
 export {loadFonts} from "./message-layout.js";
 // Native layout additions. These functions return the same vector scene used

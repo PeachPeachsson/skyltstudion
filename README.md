@@ -23,11 +23,15 @@ https://jordnara.se/skyltstudion/
 - Alla format använder samma vektorunderlag för förhandsvisning, PDF och direktutskrift. Välj samma pappersformat i skrivaren och skriv ut i 100 %.
 - Utkast och Mina skyltar sparas i webbläsaren. Skyltar kan även hämtas och öppnas som skyltfiler.
 
+## Julpynt
+
+Under **Pynt · välj en stil** finns **Snöfall** (små spridda snöflingor) och **Vinterram** (stora beskurna snöflingor längs kanterna). De fungerar på blå och vit bakgrund, i alla skylttyper och format. Välj Inget för att ta bort pyntet. Valet sparas med skylten och följer med i förhandsvisning, PDF och utskrift.
+
 ## För webbutvecklarna
 
 Publicera `index.html`, `favicon.svg` och hela `assets/` tillsammans. Ingen serverkod eller installation krävs. Befintliga typsnitt och illustrationer ingår.
 
-Detta repo innehåller den byggda appen, inte det ursprungliga kompletta källprojektet. De nya layoutfunktionerna finns läsbart i `assets/studio-updates.js` och anropas från appens befintliga renderare och React-gränssnitt i `assets/index-skyltstudion-v6.js`. `assets/message-layout.js` laddar typsnitten och hanterar Budskapets typografi. `assets/fixes-v6.css` innehåller gränssnittsjusteringarna. Det gamla DOM-tillägget `customer-update.js` är borttaget.
+Detta repo innehåller den byggda appen, inte det ursprungliga kompletta källprojektet. De nya layoutfunktionerna finns läsbart i `assets/studio-updates.js` och anropas från appens befintliga renderare och React-gränssnitt i `assets/index-skyltstudion-v6.js`. `assets/message-layout.js` laddar typsnitten och hanterar Budskapets typografi. `assets/winter-backgrounds.js` komponerar julbakgrunderna med originalgrafiken i `snowflake-paths.js` och `snowflake1.svg`–`snowflake3.svg`. Kantmotiven klipps till skyltens yta som vektorer, även i PDF. `assets/fixes-v6.css` innehåller gränssnittsjusteringarna. Det gamla DOM-tillägget `customer-update.js` är borttaget.
 
 Vid framtida ombyggnad från ursprungskällan behöver motsvarande integration tas med. Återställ inte en äldre byggversion över dessa filer.
 

@@ -60,6 +60,37 @@ function treeNodes(tree) {
       checked++;
     }
   }
+  // Winter backgrounds stay behind content and are shared by all output paths.
+  for (const style of ['snowfall','winter-frame']) for (const background of ['blue','white']) {
+    const sign={...input,decoration:true,decorationStyle:style,background};
+    assert.equal(app.normalize(JSON.parse(JSON.stringify(sign))).decorationStyle,style);
+    for (const mode of ['standard','ad','message','uniform']) for (const format of order) {
+      const decorated=app.sheet(font,{...sign,mode},format,false);
+      const plain=app.sheet(font,{...sign,mode,decoration:false},format,false);
+      const count=style==='snowfall'?37:5, copies=format==='a6'?4:format==='a5x2'?2:1;
+      assert.equal(decorated.shapes.length-plain.shapes.length,count*copies);
+      assert(!app.svg(decorated).includes('NaN'));
+    }
+    for(const ratio of [285/198,140/202]) {
+      const scene=app.render(font,sign,ratio,198);
+      const plain=app.render(font,{...sign,decoration:false},ratio,198);
+      const count=style==='snowfall'?37:5;
+      assert.equal(JSON.stringify(scene.shapes.slice(1+count)),JSON.stringify(plain.shapes.slice(1)),'Winter must not alter foreground content');
+      assert.equal(app.svg(scene),app.svg(app.render(font,sign,ratio,198)),'Stable ornament placement');
+      if(style==='winter-frame') for(const shape of scene.shapes.slice(1,6)) {
+        const numbers=shape.d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+        for(let i=0;i<numbers.length;i+=2) {
+          assert(numbers[i]>=0 && numbers[i]<=scene.width+.001,'Clipped X');
+          assert(numbers[i+1]>=0 && numbers[i+1]<=scene.height+.001,'Clipped Y');
+        }
+      }
+    }
+    const scene=app.sheet(font,sign,'a5-landscape',false);
+    const bytes=await app.pdf(scene);
+    const pdf=await modules.get(root+'/es-skyltstudion-v6.js').namespace.PDFDocument.load(bytes);
+    assert.equal(pdf.getPageCount(),1);
+  }
+
   // Large text must be reported instead of silently resized or exported clipped.
   const overflowing = {...input, mode:'uniform', uniformText: 'Mycket text '.repeat(100), uniformSize:144};
   assert(app.sheet(font, overflowing, 'a6-single', false).error.includes('ryms inte'));
@@ -142,9 +173,19 @@ function treeNodes(tree) {
       assert(nodes.find(node=>node.props?.className==='paper').props.style.aspectRatio === `${size.w}/${size.h}`);
     }
   }
+  for(const style of ['snowfall','winter-frame','none','flowers']) {
+    const control=render().find(node=>node.props?.className==='decoration-choices');
+    assert(treeNodes(control).some(node=>node.props?.value===style));
+    control.props.onValueChange(style);
+    const nodes=render();
+    assert.equal(state[0].decoration,style!=='none');
+    if(style!=='none') assert.equal(state[0].decorationStyle,style);
+    assert.equal(nodes.filter(node=>node.props?.className==='decoration-choice chosen').length,1);
+    assert.equal(nodes.find(node=>node.props?.role==='img').props.dangerouslySetInnerHTML.__html,nodes.find(node=>node.props?.className==='print-only').props.dangerouslySetInnerHTML.__html);
+  }
   state[0]=overflowing;
   assert(render().find(node=>node.props?.className==='print-button').props.disabled);
   const html=fs.readFileSync(path.resolve(root,'../index.html'),'utf8');
   assert(!html.includes('customer-update.js'), 'Retired overlay must not load');
-  console.log(`PASS: ${checked} layout/PDF combinations, 45 format/type transitions, identical print/preview, one print call per click, text overflow and saved settings.`);
+  console.log(`PASS: ${checked} layout/PDF combinations, 45 format/type transitions, identical print/preview, one print call per click, text overflow, saved settings and both winter backgrounds in every format/type.`);
 })().catch(error => {console.error(error);process.exit(1)});
