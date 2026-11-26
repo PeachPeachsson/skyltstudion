@@ -6,13 +6,15 @@ const parcels = new URL('./gift-parcels.png', import.meta.url).href;
 
 export function giftCorners(x, y, width, height, mode) {
   const unit = Math.min(width, height) / 945;
+  const bannerWidth = 540 * unit;
+  const bannerHeight = 600 * unit;
   const bowSize = 345 * unit;
   const priceSign = mode === 'standard' || mode === 'ad';
   const parcelWidth = (priceSign ? 325 : 600) * unit;
   const parcelHeight = parcelWidth * 966 / 1062;
   return [
     {image: ribbon, x, y, width: bowSize, height: bowSize},
-    {image: banner, x: x + width - 270 * unit, y, width: 270 * unit, height: 300 * unit},
+    {image: banner, x: x + width - bannerWidth, y, width: bannerWidth, height: bannerHeight},
     {image: parcels, x: x + width - parcelWidth, y: y + height - parcelHeight,
       width: parcelWidth, height: parcelHeight}
   ];
