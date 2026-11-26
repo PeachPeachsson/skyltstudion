@@ -1,3 +1,4 @@
+import {giftCorners} from './gift-background.js';
 export {isWinter, winterScene} from "./winter-backgrounds.js";
 import {renderMessage} from "./message-layout.js";
 export {loadFonts} from "./message-layout.js";
@@ -47,13 +48,17 @@ export function sheet(font, sign, format, cuts, render, path) {
   const width = four ? 105 : two || inset ? 148 : f.w;
   const height = four ? 148 : two || inset ? 210 : f.h;
   const margin = four || format === 'a6-single' ? 3 : two || inset || format.startsWith('a5-') ? 4 : format === 'a4' ? 6 : 10;
-  const content = render(font, sign, (height - 2 * margin) / (width - 2 * margin), width - 2 * margin);
+  const gift = sign.decoration && sign.decorationStyle === 'gift-tips';
+  const content = render(font, gift ? {...sign, decoration: false} : sign, (height - 2 * margin) / (width - 2 * margin), width - 2 * margin);
   const scale = (width - 2 * margin) / content.width;
   const shapes = [{d: rect(0, 0, f.w, f.h), fill: '#ffffff'}];
   for (let index = 0; index < (four ? 4 : two ? 2 : 1); index++) {
     const x = inset ? 31 + margin : (two ? .5 : 0) + index % 2 * width + margin;
     const y = inset ? 43.5 + margin : (four ? .5 + Math.floor(index / 2) * height : 0) + margin;
-    for (const shape of content.shapes) shapes.push({d: path(shape.d).scale(scale).translate(x, y).round(4).toString(), fill: shape.fill});
+    for (const [layer, shape] of content.shapes.entries()) {
+      shapes.push({d: path(shape.d).scale(scale).translate(x, y).round(4).toString(), fill: shape.fill});
+      if (gift && layer === 0) shapes.push(...giftCorners(x, y, width - 2 * margin, height - 2 * margin, sign.mode));
+    }
   }
   const marks = four ? [[104.9,0,.2,3],[104.9,294,.2,3],[0,148.4,3,.2],[207,148.4,3,.2],[102,148.4,6,.2],[104.9,145.5,.2,6]]
     : two ? [[148.4,0,.2,5],[148.4,205,.2,5]]
