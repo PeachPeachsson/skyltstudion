@@ -42,6 +42,8 @@ export function migrateDraft(draft, storage) {
 }
 
 const rect = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
+const giftLayoutKey = Symbol('gift layout');
+
 export function sheet(font, sign, format, cuts, render, path) {
   const f = formats[format];
   const four = format === 'a6', two = format === 'a5x2', inset = format === 'a5';
@@ -52,7 +54,7 @@ export function sheet(font, sign, format, cuts, render, path) {
   const faceWidth = width - 2 * margin, faceHeight = height - 2 * margin;
   // Give the campaign lettering its own space above the portrait logo.
   const topInset = gift && faceHeight > faceWidth ? faceWidth * .24 : 0;
-  const content = render(font, gift ? {...sign, decoration: false} : sign, (faceHeight - topInset) / faceWidth, faceWidth);
+  const content = render(font, gift ? {...sign, decoration: false, [giftLayoutKey]: true} : sign, (faceHeight - topInset) / faceWidth, faceWidth);
   const scale = (width - 2 * margin) / content.width;
   const shapes = [{d: rect(0, 0, f.w, f.h), fill: '#ffffff'}];
   for (let index = 0; index < (four ? 4 : two ? 2 : 1); index++) {
@@ -164,7 +166,12 @@ export function renderSign(font, sign, ratio, physicalWidth, assets, path, parse
     const ad = sign.mode === 'ad';
     if (ad) graphic('adHeading', 25, height * .37, 410, white ? '#d2232a' : '#ffb445');
     else textBlock(sign.headline, 35, 185, 390, height - 270, 85, foreground, false, 'center', sign.lineMode === 'auto' ? 'wrap' : sign.lineMode);
-    const diameter = Math.min(520, height - 105), sx = 720 - diameter / 2, sy = (height - diameter) / 2 - 8;
+    // Keep the offer clear of the diagonal campaign ribbon on landscape signs.
+    const giftLayout = sign[giftLayoutKey] === true;
+    const offerScale = giftLayout ? .8 : 1;
+    const diameter = Math.min(520, height - 105) * offerScale;
+    const sx = (giftLayout ? 655 : 720) - diameter / 2;
+    const sy = (height - diameter) / 2 + (giftLayout ? 32 : -8);
     graphic('splash', sx, sy, diameter, sign.color);
     if (sign.decoration && sign.decorationStyle !== 'flowers') {
       const name = sign.decorationStyle === 'wow' ? 'wow' : sign.decorationStyle === 'classic' ? 'decoration' : 'glitter';
@@ -182,7 +189,7 @@ export function renderSign(font, sign, ratio, physicalWidth, assets, path, parse
       if (sign.unit === '%') textBlock(`${price?.whole || '—'}${price?.decimal ? ',' + price.decimal : ''}%`, sx + diameter * .12, sy + diameter * .4, diameter * .76, diameter * .29, 170, ink, false, 'center', 'one');
       else {
         const whole = price?.whole || '—', decimals = price?.decimal || '';
-        let size = 177;
+        let size = 177 * offerScale;
         const advance = (text, s) => font.getAdvanceWidth(text, s, {kerning: true});
         while (advance(whole, size) + (decimals ? advance(decimals, size * .43) + 5 : 0) > diameter * .72) size -= .5;
         const p = font.getPath(whole, 0, 0, size), box = p.getBoundingBox();
