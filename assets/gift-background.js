@@ -1,6 +1,7 @@
-// Both transparent corner crops come from the supplied campaign originals.
+// The transparent corner crops come from the supplied campaign originals.
 // Size them against the short edge so landscape signs keep room for the text.
 const ribbon = new URL('./gift-ribbon.png', import.meta.url).href;
+const banner = new URL('./gift-tips-banner.png', import.meta.url).href;
 const parcels = new URL('./gift-parcels.png', import.meta.url).href;
 
 export function giftCorners(x, y, width, height, mode) {
@@ -11,6 +12,7 @@ export function giftCorners(x, y, width, height, mode) {
   const parcelHeight = parcelWidth * 966 / 1062;
   return [
     {image: ribbon, x, y, width: bowSize, height: bowSize},
+    {image: banner, x: x + width - 270 * unit, y, width: 270 * unit, height: 300 * unit},
     {image: parcels, x: x + width - parcelWidth, y: y + height - parcelHeight,
       width: parcelWidth, height: parcelHeight}
   ];
