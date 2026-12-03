@@ -134,7 +134,7 @@ export function CampaignDesigner({files,font,record,Editor,Icon,onClose,onSaved}
     h('footer',{className:'campaign-save'},
       step>0&&btn('Tillbaka',()=>navigate(step-1),{disabled:busy}),
       btn(h(R.Fragment,null,h(Icon,{name:'save'}),'Spara utkast'),()=>save(true),{disabled:busy}),
-      finishing&&login&&h('a',{href:login,target:'_blank',rel:'noopener',onClick:()=>{
+      finishing&&login&&h('a',{className:'button campaign-login',href:login,target:'_blank',rel:'noopener',onClick:()=>{
         const refresh=()=>sharedLibrary().then(s=>{setAvailability(s.publish);if(s.publish)setLogin('');}).catch(e=>setError(e.message));
         window.addEventListener('focus',refresh,{once:true});
       }},'Logga in för att publicera'),

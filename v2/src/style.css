@@ -348,7 +348,7 @@ button.picture-card:hover { border-color: var(--blue); background: #edf3f7; }
 .campaign-settings fieldset{margin:0;padding:0;border:0}
 .campaign-settings legend{margin-bottom:5px}
 .campaign-settings fieldset .button+.button{margin-left:4px}
-.campaign-designer>.campaign-settings .button,.campaign-designer>.dialog-head .button,.campaign-save .button:not(.confirm-yellow),.designer-history .button{background:#29445e;border-color:#58728a;color:#fff}
+.campaign-designer>.campaign-settings .button,.campaign-designer>.dialog-head .button,.campaign-save button.button:not(.confirm-yellow),.designer-history .button{background:#29445e;border-color:#58728a;color:#fff}
 .campaign-designer>.campaign-settings .button.chosen{background:#d6f2f5;border-color:#d6f2f5;color:#19384e}
 .campaign-explanation{color:#c4d6e3;font-size:14px;padding:0 22px;margin:0 0 8px}
 .campaign-designer>.workspace{height:auto;min-height:320px;flex:1;padding:8px 18px;gap:14px;min-width:0}
@@ -391,6 +391,9 @@ button.picture-card:hover { border-color: var(--blue); background: #edf3f7; }
 .campaign-designer .campaign-steps [aria-current=step]{background:#d6f2f5;border-color:#d6f2f5;color:#19384e}
 .campaign-save{min-height:96px;padding-block:20px;flex-shrink:0}
 .campaign-save>.button{min-height:55px;padding:12px 20px;font-size:16px;gap:10px}
+.campaign-save .campaign-login{background:var(--mint);border-color:var(--mint);color:#203950;font-weight:700;text-decoration:none}
+.campaign-save .campaign-login:hover{background:#fff;border-color:#fff;color:#203950}
+.campaign-save .campaign-login:focus-visible{outline:3px solid #ffb445;outline-offset:3px}
 .campaign-save>.confirm-yellow{margin-inline-start:auto;font-weight:700}
 @media(max-width:620px){
   .campaign-save>.confirm-yellow{flex-basis:100%}
