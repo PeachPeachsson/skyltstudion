@@ -3,7 +3,7 @@ import {compose,signSVG} from './scene.js?v=pattern';
 import {newDocument,normalizeDocument,uid} from './model.js';
 import {applyDecoration,applyLayout,atFormat,landscape,messageDesign,offerDesign} from './campaign-layout.js';
 import {christmas} from './campaign.js';
-import {templates,unpackTemplate,packLayout,saveTemplate,sharedLibrary,sharedTemplate,publishTemplate} from './template-library.js?v=2';
+import {templates,unpackTemplate,packLayout,saveTemplate,sharedLibrary,sharedTemplate,publishTemplate,unpublishTemplate} from './template-library.js?v=wp1';
 import {verifyAssets,thumbnailURL} from './storage.js';
 
 const h=R.createElement;
@@ -61,12 +61,13 @@ export function CampaignDesigner({files,font,record,Editor,Icon,onClose,onSaved}
   const [furthest,setFurthest]=R.useState(record?.design?.furthest??(record&&!record.design?.draft?steps.length-1:0));
   const [name,setName]=R.useState(record?.name||'');
   const [share,setShare]=R.useState(false),[availability,setAvailability]=R.useState(false),[key,setKey]=R.useState('');
+  const [login,setLogin]=R.useState('');
   const [busy,setBusy]=R.useState(false),[error,setError]=R.useState('');
   const dirty=R.useRef(false),editor=R.useRef(null),localId=R.useRef(record?.id||uid());
   const nameInput=R.useRef(null),keyInput=R.useRef(null);
   const last=steps.length-1;
   const editing=R.useMemo(()=>({...stepLayout(layouts,step),type:'message'}),[layouts,step]);
-  R.useEffect(()=>{let mounted=true;sharedLibrary().then(s=>{if(mounted)setAvailability(s.publish);}).catch(()=>{});return()=>{mounted=false;};},[]);
+  R.useEffect(()=>{let mounted=true;sharedLibrary().then(s=>{if(mounted){setAvailability(s.publish);setLogin(!s.publish&&s.session?.login||'');}}).catch(e=>{if(mounted)setError(e.message);});return()=>{mounted=false;};},[]);
   const edited=R.useCallback(()=>{
     dirty.current=true;
     setApproved(current=>current[step]?current.map((ok,i)=>i===step?false:ok):current);
@@ -106,9 +107,17 @@ export function CampaignDesigner({files,font,record,Editor,Icon,onClose,onSaved}
         alternateLayout:{...stepLayout(current,2),otherOrientation:stepLayout(current,3)}};
       const result=packLayout(name.trim(),document,editor.current.files);
       result.id=localId.current;
+      result.revision=record?.revision||0;
       result.design={mode:'custom',draft,steps:checks,currentStep:step,furthest,prepared:current.map(Boolean)};
       await saveTemplate(result);
-      if(!draft&&share)await publishTemplate({...result,id:uid()},key);
+      if(!draft&&share){
+        if(availability==='wordpress'){
+          const published=await publishTemplate(result,key,availability);
+          result.revision=published.revision;
+          result.publishedCopy=true;
+          await saveTemplate(result);
+        }else await publishTemplate({...result,id:uid()},key,availability);
+      }
       dirty.current=false;
       onSaved(draft?'Utkastet är sparat. Fortsätt under Välj kampanjmall.':share?'Kampanjmallen är sparad och delad.':'Kampanjmallen är sparad.');
     }catch(e){setError(e.message);setBusy(false);}
@@ -125,9 +134,13 @@ export function CampaignDesigner({files,font,record,Editor,Icon,onClose,onSaved}
     h('footer',{className:'campaign-save'},
       step>0&&btn('Tillbaka',()=>navigate(step-1),{disabled:busy}),
       btn(h(R.Fragment,null,h(Icon,{name:'save'}),'Spara utkast'),()=>save(true),{disabled:busy}),
-      finishing&&availability&&h('label',{className:'checkbox'},h('input',{type:'checkbox',checked:share,onChange:e=>setShare(e.target.checked)}),availability==='local'?'Dela i provversionen':'Dela med alla'),
+      finishing&&login&&h('a',{href:login,target:'_blank',rel:'noopener',onClick:()=>{
+        const refresh=()=>sharedLibrary().then(s=>{setAvailability(s.publish);if(s.publish)setLogin('');}).catch(e=>setError(e.message));
+        window.addEventListener('focus',refresh,{once:true});
+      }},'Logga in för att publicera'),
+      finishing&&availability&&h('label',{className:'checkbox'},h('input',{type:'checkbox',checked:share,onChange:e=>setShare(e.target.checked)}),availability==='local'?'Dela i provversionen':'Publicera för alla'),
       finishing&&share&&availability==='key'&&h('input',{ref:keyInput,type:'password','aria-label':'Publiceringsnyckel',placeholder:'Publiceringsnyckel',value:key,onChange:e=>setKey(e.target.value)}),
-      btn(h(R.Fragment,null,finishing?(share?'Godkänn, spara och dela':'Godkänn och spara mall'):'Godkänn och fortsätt',
+      btn(h(R.Fragment,null,finishing?(share?'Publicera mall':'Godkänn och spara mall'):'Godkänn och fortsätt',
         h(Icon,{name:finishing?'check':'chevron'})),approve,{className:'button confirm-yellow',disabled:busy}),
       error&&h('p',{role:'alert',className:'error'},error)));
 }
@@ -144,6 +157,7 @@ async function galleryEntry(record,current,files,source) {
 }
 export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}) {
   const [entries,setEntries]=R.useState([]),[selected,setSelected]=R.useState(null),[notice,setNotice]=R.useState(''),[loading,setLoading]=R.useState(true);
+  const [manage,setManage]=R.useState(false),[removing,setRemoving]=R.useState(false);
   R.useEffect(()=>{
     let live=true;
     const report=e=>{if(live)setNotice(e.message);};
@@ -152,22 +166,43 @@ export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}
       if(live)setEntries(list=>[...list,item]);
     }
     const local=templates().then(rows=>Promise.all(rows.map(r=>add(r,'Lokal').catch(report))));
-    const shared=sharedLibrary().then(data=>Promise.all(data.templates.map(r=>sharedTemplate(r.id).then(record=>add(record,'Delad')).catch(report))));
+    const shared=sharedLibrary().then(data=>{
+      if(live)setManage(data.publish==='wordpress');
+      return Promise.all(data.templates.map(r=>sharedTemplate(r.id,data.session).then(record=>add(record,'Delad')).catch(report)));
+    });
     const builtin=['corner','middle'].map(async id=>add(await christmas(id),'Skyltstudion'));
     Promise.all([local,shared,...builtin].map(job=>job.catch(report))).then(()=>{if(live)setLoading(false);});
     return()=>{live=false;};
   },[doc,files]);
-  const ordered=[...entries].sort((a,b)=>a.name.localeCompare(b.name,'sv'));
-  const picked=entries.find(e=>e.id===selected);
+  const sharedRevisions=new Map(entries.filter(e=>e.source==='Delad').map(e=>[e.record?.id,e.record?.revision]));
+  const ordered=entries.filter(e=>e.source!=='Lokal'||!e.record?.publishedCopy||!e.record?.revision||sharedRevisions.get(e.record.id)!==e.record.revision).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const selectedEntry=entries.find(e=>e.id===selected);
+  const picked=ordered.find(e=>e.id===selected)||(selectedEntry?.record&&ordered.find(e=>e.source==='Delad'&&e.record?.id===selectedEntry.record.id));
+  async function removeShared(){
+    if(removing||!window.confirm('Avpublicera '+picked.name+' för alla? Skyltar som redan skapats behåller sitt innehåll.'))return;
+    setRemoving(true);
+    try{
+      const local=entries.find(e=>e.source==='Lokal'&&e.record?.id===picked.record.id);
+      const copy={...(local?.record||picked.record),revision:0};
+      await unpublishTemplate(picked.record);
+      setEntries(items=>items.filter(e=>e.id!==picked.id));
+      setSelected(null);
+      await saveTemplate(copy);
+      const entry=await galleryEntry(copy,doc,files,'Lokal');
+      setEntries(items=>[...items.filter(e=>e.id!==entry.id),entry]);
+      setNotice('Mallen är avpublicerad. En kopia finns i den här webbläsaren.');
+    }catch(e){setNotice(e.message);}finally{setRemoving(false);}
+  }
   return h(Modal,{title:'Välj kampanjmall',close:onClose},
     notice&&h('p',{role:'alert'},notice),
-    h('div',{className:'campaign-gallery'},ordered.map(item=>h('button',{key:item.id,type:'button','aria-pressed':selected===item.id,className:'theme-card'+(selected===item.id?' chosen':''),onClick:()=>setSelected(item.id)},
+    h('div',{className:'campaign-gallery'},ordered.map(item=>h('button',{key:item.id,type:'button','aria-pressed':picked?.id===item.id,className:'theme-card'+(picked?.id===item.id?' chosen':''),onClick:()=>setSelected(item.id)},
       h('div',{className:'theme-preview'},h(Preview,{doc:item.doc,files:item.files,font})),h('strong',null,item.name),
       h('small',null,item.record?.design?.draft?'Utkast':item.source)))),
     loading&&h('p',{role:'status'},'Hämtar mallar…'),
     picked&&h('div',{className:'campaign-detail'},h(Preview,{doc:picked.doc,files:picked.files,font}),
       h('div',null,h('h3',null,picked.name),h('p',null,doc.type==='price'?'Pris & erbjudande':'Eget budskap'),
-        picked.source==='Lokal'&&picked.record&&btn('Redigera mall',()=>onEdit(picked.record,picked.files)),
+        (picked.source==='Lokal'||(manage&&picked.source==='Delad'))&&picked.record&&btn('Redigera mall',()=>onEdit(picked.record,picked.files)),
+        manage&&picked.source==='Delad'&&btn('Avpublicera mall',removeShared,{disabled:removing}),
         btn(picked.record?.design?.draft?'Prova utkast på skylten':'Använd kampanjmall',()=>onApply(picked),{className:'button confirm-yellow'}))),
     btn('Öppna äldre mallbyggaren',onLegacy,{className:'button text-button'}));
 }
