@@ -184,8 +184,10 @@ export function renderSign(font, sign, ratio, physicalWidth, assets, path, parse
       sx = (landscape ? 580 : 500) - diameter / 2;
       offerScale = diameter / 520;
     } else {
-      logo(75, 60, 310);
-      if (ad) graphic('adHeading', 25, height * .37, 410, white ? '#d2232a' : '#ffb445');
+      const stackedAd = ad && landscape && assets.landscapeAdHeading;
+      logo(stackedAd ? 44 : 75, stackedAd ? 26 : 60, 310);
+      if (stackedAd) graphic('landscapeAdHeading', 36, height * .344, 412, white ? '#d2232a' : '#ffb445');
+      else if (ad) graphic('adHeading', 25, height * .37, 410, white ? '#d2232a' : '#ffb445');
       else textBlock(sign.headline, 35, 185, 390, height - 270, 85, foreground, false, 'center', sign.lineMode === 'auto' ? 'wrap' : sign.lineMode);
       diameter = Math.min(520, height - 105);
       sx = 720 - diameter / 2;

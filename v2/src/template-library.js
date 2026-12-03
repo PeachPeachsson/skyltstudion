@@ -17,6 +17,15 @@ async function records(mode, action) {
 }
 export const templates=()=>records('readonly',store=>store.getAll());
 export const saveTemplate=record=>records('readwrite',store=>store.put(record));
+export function deleteTemplate(id,onlyPublishedCopy=false) {
+  return records('readwrite',store=>{
+    const current=store.get(id);
+    current.onsuccess=()=>{
+      if(current.result && (!onlyPublishedCopy || current.result.publishedCopy))store.delete(id);
+    };
+    return current;
+  });
+}
 export function packTemplate(campaign,files) {
   checkCampaign(campaign);
   const {assets}=packedDocument({campaign},files);

@@ -1,3 +1,5 @@
+import {landscapeAdHeading} from '../grafik/annonsvara-a5.js';
+import {renderSign} from '../../assets/studio-updates.js?v=a5ad';
 import {rotationTransform,rotatedBounds} from './rotation.js';
 import {applyCampaign,itemBounds} from './campaign.js';
 import {pathModule,art,extraArt,renderPrice,validatePrice,parsePrice} from '../vendor/engine.js';
@@ -134,7 +136,10 @@ export function compose(doc,font,files,{offerEditor=false,overlay=false,template
   const campaign = doc.campaign?.elements?.length > 0;
   if(doc.type==='price') {
     const sign={...doc.price,background:doc.background,decoration:doc.splashStyle!=='none',decorationStyle:doc.splashStyle,anchorSplashDecoration:true,footer:doc.footer};
-    const scene=renderPrice(font,sign,height/width,format.w-2*format.margin);
+    const renderOffer=price=>doc.format==='a5-landscape'&&price.mode==='ad'
+      ? renderSign(font,price,height/width,format.w-2*format.margin,{...assets,landscapeAdHeading},path,parsePrice)
+      : renderPrice(font,price,height/width,format.w-2*format.margin);
+    const scene=renderOffer(sign);
     const result = {...scene,items:scene.shapes,hits:[],error:validatePrice(sign)||scene.error||'',warnings:scene.smallText?['Texten har minskats för att få plats.']:[]};
     if(sign.showRecommended)addRecommendedPrice(result,font,sign);
     if(!campaign){
@@ -145,7 +150,7 @@ export function compose(doc,font,files,{offerEditor=false,overlay=false,template
     let split=1;
     if(doc.campaign.elements.some(e=>e.role==='band')) {
       // Identify the price splash with the renderer itself, including Annonsvara.
-      const probe=renderPrice(font,{...sign,color:'#010203'},height/width,format.w-2*format.margin);
+      const probe=renderOffer({...sign,color:'#010203'});
       split=probe.shapes.findIndex(i=>i.fill==='#010203');
       if(split<1)split=1;
     }

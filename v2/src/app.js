@@ -1,7 +1,7 @@
 import {LayerHandle} from './layer-handle.js';
 import {RotationControl} from './rotation-control.js';
 import {rotationTransform} from './rotation.js';
-import {CampaignDesigner,CampaignGallery} from './campaign-studio.js?v=wp2';
+import {CampaignDesigner,CampaignGallery} from './campaign-studio.js?v=library3';
 import {changeCampaignType,atFormat,hasCampaign,removeCampaign,applyDecoration} from './campaign-layout.js';
 import {readGraphic} from './campaign.js';
 import {TemplateEditor} from './template-editor.js?v=pattern';
@@ -9,7 +9,7 @@ import {PicturePicker} from './picture-library.js';
 import {React as R,ReactDOM,parseFont,art,extraArt} from '../vendor/engine.js';
 import {loadFonts,outlineData} from '../../assets/message-layout.js';
 import {newDocument,newSplash,block,clone,uid,formats,themes,textAlignment,splashStyles,imageShapes,comparisonUnits,maxImageSize,switchFormat,normalizeDocument,sheetPlan} from './model.js';
-import {compose,framePath,sceneMarkup,signSVG,sheetSVG} from './scene.js?v=pattern';
+import {compose,framePath,sceneMarkup,signSVG,sheetSVG} from './scene.js?v=a5ad';
 import {listSaved,saveRecord,deleteRecord,packedDocument,thumbnailURL,download,readPicture,verifyAssets} from './storage.js';
 import {makePDF,printSheet} from './export.js?v=pattern';
 import {isDeleteShortcut,reorderBlocks,insertionBefore,resizeImageCentered,centerImage,placeImage,panPhoto} from './interactions.js?v=pattern';

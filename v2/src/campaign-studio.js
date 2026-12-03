@@ -1,9 +1,9 @@
 import {React as R} from '../vendor/engine.js';
-import {compose,signSVG} from './scene.js?v=pattern';
+import {compose,signSVG} from './scene.js?v=a5ad';
 import {newDocument,normalizeDocument,uid} from './model.js';
 import {applyDecoration,applyLayout,atFormat,landscape,messageDesign,offerDesign} from './campaign-layout.js';
 import {christmas} from './campaign.js';
-import {templates,unpackTemplate,packLayout,saveTemplate,sharedLibrary,sharedTemplate,publishTemplate,unpublishTemplate} from './template-library.js?v=wp1';
+import {templates,unpackTemplate,packLayout,saveTemplate,deleteTemplate,sharedLibrary,sharedTemplate,publishTemplate,unpublishTemplate} from './template-library.js?v=library3';
 import {verifyAssets,thumbnailURL} from './storage.js';
 
 const h=R.createElement;
@@ -153,11 +153,12 @@ async function galleryEntry(record,current,files,source) {
     return {id:source+record.id,name:record.name,doc,files:assets,record:{...record,document:original},source};
   }
   const {campaign,files:graphics}=record.campaign&&record.files?record:await unpackTemplate(record);
-  return {id:source+(record.id||campaign.name),name:campaign.name,doc:applyDecoration(campaign,current),files:new Map([...files,...graphics]),source};
+  return {id:source+(record.id||campaign.name),name:campaign.name,doc:applyDecoration(campaign,current),files:new Map([...files,...graphics]),source,localId:source==='Lokal'?record.id:null};
 }
 export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}) {
   const [entries,setEntries]=R.useState([]),[selected,setSelected]=R.useState(null),[notice,setNotice]=R.useState(''),[loading,setLoading]=R.useState(true);
   const [manage,setManage]=R.useState(false),[removing,setRemoving]=R.useState(false);
+  const [catalogIds,setCatalogIds]=R.useState(null);
   R.useEffect(()=>{
     let live=true;
     const report=e=>{if(live)setNotice(e.message);};
@@ -167,7 +168,10 @@ export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}
     }
     const local=templates().then(rows=>Promise.all(rows.map(r=>add(r,'Lokal').catch(report))));
     const shared=sharedLibrary().then(data=>{
-      if(live)setManage(data.publish==='wordpress');
+      if(live){
+        setManage(data.publish==='wordpress');
+        if(data.session)setCatalogIds(new Set(data.templates.map(item=>item.id)));
+      }
       return Promise.all(data.templates.map(r=>sharedTemplate(r.id,data.session).then(record=>add(record,'Delad')).catch(report)));
     });
     const builtin=['corner','middle'].map(async id=>add(await christmas(id),'Skyltstudion'));
@@ -175,22 +179,26 @@ export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}
     return()=>{live=false;};
   },[doc,files]);
   const sharedRevisions=new Map(entries.filter(e=>e.source==='Delad').map(e=>[e.record?.id,e.record?.revision]));
-  const ordered=entries.filter(e=>e.source!=='Lokal'||!e.record?.publishedCopy||!e.record?.revision||sharedRevisions.get(e.record.id)!==e.record.revision).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
+  const ordered=entries.filter(e=>e.source!=='Lokal'||!e.record?.publishedCopy||!e.record?.revision||(!sharedRevisions.has(e.record.id)&&(!catalogIds||catalogIds.has(e.record.id)))).sort((a,b)=>a.name.localeCompare(b.name,'sv'));
   const selectedEntry=entries.find(e=>e.id===selected);
   const picked=ordered.find(e=>e.id===selected)||(selectedEntry?.record&&ordered.find(e=>e.source==='Delad'&&e.record?.id===selectedEntry.record.id));
-  async function removeShared(){
-    if(removing||!window.confirm('Avpublicera '+picked.name+' för alla? Skyltar som redan skapats behåller sitt innehåll.'))return;
+  async function removePicked(){
+    const shared=picked.source==='Delad';
+    const id=picked.record?.id||picked.localId;
+    if(removing||!id||(shared&&!manage))return;
+    const where=shared?'från det gemensamma biblioteket för alla':'från den här webbläsaren';
+    if(!window.confirm('Radera ”'+picked.name+'” '+where+'? Skyltar som redan skapats behåller sitt innehåll.'))return;
     setRemoving(true);
     try{
-      const local=entries.find(e=>e.source==='Lokal'&&e.record?.id===picked.record.id);
-      const copy={...(local?.record||picked.record),revision:0};
-      await unpublishTemplate(picked.record);
-      setEntries(items=>items.filter(e=>e.id!==picked.id));
+      if(shared){
+        await unpublishTemplate(picked.record);
+        setCatalogIds(ids=>new Set([...ids].filter(key=>key!==id)));
+        setEntries(items=>items.filter(e=>e.id!==picked.id));
+      }
+      await deleteTemplate(id,shared);
+      setEntries(items=>items.filter(e=>e.id!==picked.id&&!(shared&&e.source==='Lokal'&&e.record?.id===id&&e.record.publishedCopy)));
       setSelected(null);
-      await saveTemplate(copy);
-      const entry=await galleryEntry(copy,doc,files,'Lokal');
-      setEntries(items=>[...items.filter(e=>e.id!==entry.id),entry]);
-      setNotice('Mallen är avpublicerad. En kopia finns i den här webbläsaren.');
+      setNotice('Mallen har raderats '+where+'.');
     }catch(e){setNotice(e.message);}finally{setRemoving(false);}
   }
   return h(Modal,{title:'Välj kampanjmall',close:onClose},
@@ -202,7 +210,7 @@ export function CampaignGallery({doc,files,font,onApply,onEdit,onClose,onLegacy}
     picked&&h('div',{className:'campaign-detail'},h(Preview,{doc:picked.doc,files:picked.files,font}),
       h('div',null,h('h3',null,picked.name),h('p',null,doc.type==='price'?'Pris & erbjudande':'Eget budskap'),
         (picked.source==='Lokal'||(manage&&picked.source==='Delad'))&&picked.record&&btn('Redigera mall',()=>onEdit(picked.record,picked.files)),
-        manage&&picked.source==='Delad'&&btn('Avpublicera mall',removeShared,{disabled:removing}),
+        (picked.source==='Lokal'||(manage&&picked.source==='Delad'))&&btn('Radera mall',removePicked,{className:'button delete-template',disabled:removing}),
         btn(picked.record?.design?.draft?'Prova utkast på skylten':'Använd kampanjmall',()=>onApply(picked),{className:'button confirm-yellow'}))),
     btn('Öppna äldre mallbyggaren',onLegacy,{className:'button text-button'}));
 }

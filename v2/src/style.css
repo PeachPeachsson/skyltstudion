@@ -336,6 +336,7 @@ button.picture-card:hover { border-color: var(--blue); background: #edf3f7; }
 .campaign-detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:24px;padding-top:20px;margin-top:20px;border-top:1px solid var(--line)}
 .campaign-detail img{height:min(36vh,340px);background:#e8edf2;padding:12px;border-radius:8px}
 .campaign-detail .button{margin:4px}
+.campaign-detail .delete-template{color:#a5262d;border-color:#dcabad}
 .campaign-designer{--studio-ink:#edf5fa;--studio-bg:#162b40;--studio-panel:#213a52;--studio-border:#496078;--muted:#bad0df;border:1px solid var(--studio-border);border-radius:14px;padding:0;width:calc(100vw - 24px);max-width:none;height:calc(100dvh - 24px);max-height:none;background:var(--studio-bg);color:var(--studio-ink)}
 .campaign-designer[open]{display:flex;flex-direction:column}
 .campaign-designer::backdrop{background:#101f31db}
