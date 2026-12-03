@@ -18,7 +18,7 @@ const cache = new Map();
 // Clip the edge ornaments as vector contours, so they never spill into the
 // paper margin or neighbouring signs. Only clipped curves are flattened, to a
 // sub-pixel tolerance; ordinary snowflakes retain the original Bézier curves.
-function clippedPath(d, width, height, path) {
+export function clippedPath(d, width, height, path) {
   const contours = []; let points = [], current = [0,0], start = current;
   const add = point => {points.push(point); current = point;};
   const mid = (a,b) => [(a[0]+b[0])/2,(a[1]+b[1])/2];

@@ -1,22 +1,23 @@
-// The transparent corner crops come from the supplied campaign originals.
-// Size them against the short edge so landscape signs keep room for the text.
-const ribbon = new URL('./gift-ribbon.png', import.meta.url).href;
-const banner = new URL('./gift-tips-banner.png', import.meta.url).href;
+const band = new URL('./gift-middle-band.png', import.meta.url).href;
 const parcels = new URL('./gift-parcels.png', import.meta.url).href;
 
-export function giftCorners(x, y, width, height, mode) {
-  const unit = Math.min(width, height) / 945;
-  const bannerWidth = 540 * unit;
-  const bannerHeight = 600 * unit;
-  const bowSize = 345 * unit;
-  const priceSign = mode === 'standard' || mode === 'ad';
-  const parcelWidth = (priceSign ? 325 : 600) * unit;
+// Coordinates refer to the full transparent artwork. The woven strip runs
+// from y=205 to 493 in the 2480-pixel-wide original, with the bow below it.
+export function giftBandLayout(width, height) {
+  const landscape = width > height;
+  const y = height * (landscape ? .40 : .45) - width * 350 / 2480;
+  return {y, top: y + width * 90 / 2480, stripBottom: y + width * 493 / 2480,
+    bowBottom: y + width * 984 / 2480};
+}
+
+export function giftArtwork(x, y, width, height) {
+  const layout = giftBandLayout(width, height);
+  const parcelWidth = .4 * Math.min(width, height);
   const parcelHeight = parcelWidth * 966 / 1062;
   return [
-    {image: ribbon, x, y, width: bowSize, height: bowSize},
-    {image: banner, x: x + width - bannerWidth, y, width: bannerWidth, height: bannerHeight},
     {image: parcels, x: x + width - parcelWidth, y: y + height - parcelHeight,
-      width: parcelWidth, height: parcelHeight}
+      width: parcelWidth, height: parcelHeight},
+    {image: band, x, y: y + layout.y, width, height: width * 1063 / 2480}
   ];
 }
 

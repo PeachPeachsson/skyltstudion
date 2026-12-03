@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hantera bildbibliotek · Jordnära Skyltstudion</title>
+<link rel="stylesheet" href="src/style.css">
+<main class="library-manager">
+  <h1>Hantera bildbibliotek</h1>
+  <p>Lägg till frilagt pynt i en säsong eller skriv en ny kategori.</p>
+  <label class="field">Kategori<input id="category" list="categories" maxlength="60" value="Jul &amp; vinter"></label>
+  <datalist id="categories"></datalist>
+  <input id="files" type="file" accept="image/png,image/svg+xml,.svg" hidden multiple>
+  <button class="button" id="add" disabled>Lägg till PNG eller SVG</button>
+  <div id="gallery"></div>
+  <div class="dialog-actions">
+    <button class="button" id="download" disabled>Hämta biblioteksfil</button>
+    <button class="button confirm-yellow" id="save" hidden disabled>Spara i projektet</button>
+  </div>
+  <p>Biblioteket delas när <strong>v2/bildbibliotek.json</strong> publiceras på hemsidan. Om du hämtar filen, lägg den i v2-mappen med det namnet.</p>
+  <p id="status" role="status"></p>
+</main>
+<script type="module" src="src/library-manager.js"></script>
+</html>

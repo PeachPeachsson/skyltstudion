@@ -1,0 +1,18 @@
+[
+  {"name":"Tomte och paket","category":"Jul & vinter","src":"../assets/gift-parcels.png"},
+  {"name":"Röd rosett","category":"Jul & vinter","src":"../assets/gift-ribbon.png"},
+  {"name":"Julklappstips – mittband","category":"Jul & vinter","src":"../assets/gift-middle-band.png"},
+  {"name":"Julklappstips – hörnband","category":"Jul & vinter","src":"../assets/gift-tips-banner.png"},
+  {"name":"Snöflinga 1","category":"Jul & vinter","src":"../assets/snowflake1.svg"},
+  {"name":"Snöflinga 2","category":"Jul & vinter","src":"../assets/snowflake2.svg"},
+  {"name":"Snöflinga 3","category":"Jul & vinter","src":"../assets/snowflake3.svg"},
+  {"name":"Sommarblommor – hörn","category":"Vår & sommar","src":"grafik/sommarblommor-horn.png"},
+  {"name":"Blomma 1","category":"Vår & sommar","src":"../assets/flower1.svg"},
+  {"name":"Blomma 2","category":"Vår & sommar","src":"../assets/flower2.svg"},
+  {"name":"Glitter","category":"Året runt","src":"../assets/glitter.svg"},
+  {"name":"OBS / viktigt","category":"Grafik","src":"../assets/message-warning.svg"},
+  {"name":"Pil vänster","category":"Grafik","src":"grafik/pil-vanster.svg"},
+  {"name":"Pil höger","category":"Grafik","src":"grafik/pil-hoger.svg"},
+  {"name":"Pil upp","category":"Grafik","src":"../assets/message-arrow.svg"},
+  {"name":"Pil ned","category":"Grafik","src":"grafik/pil-ned.svg"}
+]

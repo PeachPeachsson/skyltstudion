@@ -1,4 +1,4 @@
-import {giftCorners} from './gift-background.js';
+import {giftArtwork, giftBandLayout} from './gift-background.js';
 export {isWinter, winterScene} from "./winter-backgrounds.js";
 import {renderMessage} from "./message-layout.js";
 export {loadFonts} from "./message-layout.js";
@@ -43,6 +43,7 @@ export function migrateDraft(draft, storage) {
 
 const rect = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`;
 const giftLayoutKey = Symbol('gift layout');
+export const hasGiftLayout = sign => sign[giftLayoutKey] === true;
 
 export function sheet(font, sign, format, cuts, render, path) {
   const f = formats[format];
@@ -52,9 +53,7 @@ export function sheet(font, sign, format, cuts, render, path) {
   const margin = four || format === 'a6-single' ? 3 : two || inset || format.startsWith('a5-') ? 4 : format === 'a4' ? 6 : 10;
   const gift = sign.decoration && sign.decorationStyle === 'gift-tips';
   const faceWidth = width - 2 * margin, faceHeight = height - 2 * margin;
-  // Give the campaign lettering its own space above the portrait logo.
-  const topInset = gift && faceHeight > faceWidth ? faceWidth * .24 : 0;
-  const content = render(font, gift ? {...sign, decoration: false, [giftLayoutKey]: true} : sign, (faceHeight - topInset) / faceWidth, faceWidth);
+  const content = render(font, gift ? {...sign, decoration: false, [giftLayoutKey]: true} : sign, faceHeight / faceWidth, faceWidth);
   const scale = (width - 2 * margin) / content.width;
   const shapes = [{d: rect(0, 0, f.w, f.h), fill: '#ffffff'}];
   for (let index = 0; index < (four ? 4 : two ? 2 : 1); index++) {
@@ -63,9 +62,9 @@ export function sheet(font, sign, format, cuts, render, path) {
     for (const [layer, shape] of content.shapes.entries()) {
       if (gift && layer === 0) {
         shapes.push({d: rect(x, y, faceWidth, faceHeight), fill: shape.fill});
-        shapes.push(...giftCorners(x, y, faceWidth, faceHeight, sign.mode));
+        shapes.push(...giftArtwork(x, y, faceWidth, faceHeight));
       } else {
-        shapes.push({d: path(shape.d).scale(scale).translate(x, y + topInset).round(4).toString(), fill: shape.fill});
+        shapes.push({d: path(shape.d).scale(scale).translate(x, y).round(4).toString(), fill: shape.fill});
       }
     }
   }
@@ -108,8 +107,10 @@ function twoLines(font, text) {
 }
 
 export function renderSign(font, sign, ratio, physicalWidth, assets, path, parsePrice) {
-  if (sign.mode === 'message') return renderMessage(font, sign, ratio, assets, path);
   const width = 1000, height = width * ratio;
+  const gift = hasGiftLayout(sign) ? giftBandLayout(width, height) : null;
+  const landscape = ratio < 1;
+  if (sign.mode === 'message') return renderMessage(font, sign, ratio, assets, path, gift);
   const white = sign.background === 'white';
   const foreground = white ? '#000000' : '#ffffff';
   const headlineColor = {default: foreground, red: '#d2232a', yellow: white ? foreground : '#ffb445', lightblue: white ? foreground : '#d6f2f5'}[sign.messageHeadlineColor] || foreground;
@@ -156,27 +157,61 @@ export function renderSign(font, sign, ratio, physicalWidth, assets, path, parse
       const name = sign.decorationStyle === 'wow' ? 'wow' : sign.decorationStyle === 'classic' ? 'decoration' : 'glitter';
       graphic(name, 875, 45, 75, '#ffb445'); graphic(name, 35, height - 125, 75, '#ffb445');
     }
-    const top = 35 + logoHeight + 45;
+    const top = gift ? gift.bowBottom + 8 : 35 + logoHeight + 45;
     const size = sign.uniformSize * 25.4 / 72 * width / physicalWidth;
     textBlock(sign.uniformText, 100, top, 800, height - top - 75, size, headlineColor, true, sign.uniformAlign);
   } else {
-    // A true horizontal composition: upright headline and logo to the left,
-    // upright offer to the right. No rotation of a portrait original.
-    logo(75, 60, 310);
     const ad = sign.mode === 'ad';
-    if (ad) graphic('adHeading', 25, height * .37, 410, white ? '#d2232a' : '#ffb445');
-    else textBlock(sign.headline, 35, 185, 390, height - 270, 85, foreground, false, 'center', sign.lineMode === 'auto' ? 'wrap' : sign.lineMode);
-    // Keep the offer clear of the diagonal campaign ribbon on landscape signs.
-    const giftLayout = sign[giftLayoutKey] === true;
-    const offerScale = giftLayout ? .8 : 1;
-    const diameter = Math.min(520, height - 105) * offerScale;
-    const sx = (giftLayout ? 655 : 720) - diameter / 2;
-    const sy = (height - diameter) / 2 + (giftLayout ? 32 : -8);
-    graphic('splash', sx, sy, diameter, sign.color);
+    let diameter, sx, sy;
+    let offerScale = 1;
+    if (gift) {
+      // A wide sign pairs the logo with the heading above the ribbon.
+      const logoWidth = landscape ? 245 : 315;
+      const logoY = landscape ? (gift.top - logoWidth * .27) / 2 : height * .084;
+      const logoHeight = logo(landscape ? 46 : (width - logoWidth) / 2, logoY, logoWidth);
+      const headingX = landscape ? 325 : 50, headingWidth = landscape ? 630 : 900;
+      const headingY = landscape ? 10 : logoY + logoHeight + 38;
+      const headingHeight = gift.top - headingY - 12;
+      if (ad) {
+        const [, , w, h] = assets.adHeading.viewBox.split(/\s+/).map(Number);
+        const size = Math.min(headingWidth, headingHeight * w / h);
+        graphic('adHeading', headingX + (headingWidth-size)/2, headingY + (headingHeight-size*h/w)/2, size, white ? '#d2232a' : '#ffb445');
+      } else {
+        textBlock(sign.headline, headingX, headingY, headingWidth, headingHeight, landscape ? 78 : 115, foreground, false, 'center', sign.lineMode === 'auto' ? 'wrap' : sign.lineMode);
+      }
+      sy = gift.stripBottom + (landscape ? 12 : 32);
+      diameter = Math.min(590, (height - sy - (landscape ? 48 : 95)) * .99);
+      sx = (landscape ? 580 : 500) - diameter / 2;
+      offerScale = diameter / 520;
+    } else {
+      logo(75, 60, 310);
+      if (ad) graphic('adHeading', 25, height * .37, 410, white ? '#d2232a' : '#ffb445');
+      else textBlock(sign.headline, 35, 185, 390, height - 270, 85, foreground, false, 'center', sign.lineMode === 'auto' ? 'wrap' : sign.lineMode);
+      diameter = Math.min(520, height - 105);
+      sx = 720 - diameter / 2;
+      sy = (height - diameter) / 2 - 8;
+    }
+    const splashHeight = graphic('splash', sx, sy, diameter, sign.color);
     if (sign.decoration && sign.decorationStyle !== 'flowers') {
       const name = sign.decorationStyle === 'wow' ? 'wow' : sign.decorationStyle === 'classic' ? 'decoration' : 'glitter';
-      graphic(name, 430, 30, 60, sign.decorationStyle === 'wow' ? '#d2232a' : '#ffb445');
-      graphic(name, 912, height - 105, 65, sign.decorationStyle === 'wow' ? '#d2232a' : '#ffb445');
+      const color = name === 'wow' ? '#d2232a' : '#ffb445';
+      if (landscape && sign.anchorSplashDecoration) {
+        const w = diameter * .17;
+        const left = sx - diameter * .045, right = Math.min(width - w - 12, sx + diameter - w * .78);
+        const top = sy + splashHeight * .025;
+        const [, , vw, vh] = assets[name].viewBox.split(/\s+/).map(Number);
+        const bottom = sy + splashHeight * .98 - w * vh / vw;
+        if (name === 'decoration') {
+          graphic(name, left, top, w, color, -96);
+          graphic(name, right, bottom, w, color, 83);
+        } else {
+          graphic(name, right, top, w, color);
+          graphic(name, left, bottom, w, color, name === 'wow' ? 180 : 0);
+        }
+      } else {
+        graphic(name, 430, 30, 60, color);
+        graphic(name, 912, height - 105, 65, color);
+      }
     }
     const ink = sign.color === '#d2232a' ? '#ffffff' : '#000000';
     if (sign.unit === 'pay-for') {
@@ -204,7 +239,7 @@ export function renderSign(font, sign, ratio, physicalWidth, assets, path, parse
       }
     }
     const unit = ['bundle', 'pay-for', '%'].includes(sign.unit) ? sign.originalUnit : sign.unit;
-    textBlock(sign.showOriginal && sign.original.trim() ? `Ord. pris ${sign.original} ${unit}` : '', 470, height - 47, 500, 24, 23);
+    textBlock(sign.showOriginal && sign.original.trim() ? `Ord. pris ${sign.original} ${unit}` : '', gift ? (landscape ? 350 : 250) : 470, height - 47, gift && landscape ? 440 : 500, 24, 23);
     textBlock(sign.footer, 35, height - 42, 390, 24, 18);
   }
   return {width, height, shapes, error, smallText: false};

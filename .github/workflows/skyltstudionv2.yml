@@ -1,0 +1,30 @@
+name: Deploy Skyltstudion 2.0 test
+on:
+  push:
+    branches: [skyltstudionv2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-skyltstudionv2
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package the static test site
+        run: python3 v2/scripts/package-preview.py site
+      - name: Upload the standalone test site
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./site/
+          server-dir: /skyltstudionv2/

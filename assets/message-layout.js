@@ -60,7 +60,7 @@ export function outlineData(outline) {
   }).join(' ')).join('');
 }
 
-export function renderMessage(font, sign, ratio, assets, path) {
+export function renderMessage(font, sign, ratio, assets, path, gift = null) {
   const fonts = font.messageFonts;
   if (!fonts?.subtitle || !fonts?.body) throw Error('Budskapets typsnitt är inte laddade.');
   const width = 1000, height = width * ratio, landscape = ratio < 1;
@@ -92,7 +92,7 @@ export function renderMessage(font, sign, ratio, assets, path) {
   const logoHeight = graphic(white ? 'logoDark' : 'logo', (width - logoWidth) / 2, logoY, logoWidth, white ? '#3d5980' : '#d6f2f5');
   const hasIcon = sign.messageIcon !== 'none';
   const column = landscape && hasIcon ? {x:350, width:565} : {x:80, width:840};
-  const top = logoY + logoHeight + (landscape ? 40 : 65);
+  const top = gift ? gift.bowBottom + 8 : logoY + logoHeight + (landscape ? 40 : 65);
   const bottom = height - (sign.footer.trim() ? 100 : landscape ? 60 : 105);
   const available = bottom - top;
   const iconSize = landscape ? 205 : 210;
@@ -120,7 +120,7 @@ export function renderMessage(font, sign, ratio, assets, path) {
   const totalHeight = total(blocks) + iconSpace;
   let y = top + Math.max(0, (available - totalHeight) * .4);
   if (hasIcon) {
-    if (landscape) icon(190, top + available / 2, iconSize);
+    if (landscape) icon(190, top + available / 2, gift ? Math.min(iconSize, available) : iconSize);
     else { icon(500, y + iconSize / 2, iconSize); y += iconSpace; }
   }
   const typography = [];
