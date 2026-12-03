@@ -1,7 +1,7 @@
 import {LayerHandle} from './layer-handle.js';
 import {RotationControl} from './rotation-control.js';
 import {rotationTransform} from './rotation.js';
-import {CampaignDesigner,CampaignGallery} from './campaign-studio.js?v=library3';
+import {CampaignDesigner,CampaignGallery} from './campaign-studio.js?v=frame1';
 import {changeCampaignType,atFormat,hasCampaign,removeCampaign,applyDecoration} from './campaign-layout.js';
 import {readGraphic} from './campaign.js';
 import {TemplateEditor} from './template-editor.js?v=pattern';
@@ -9,13 +9,17 @@ import {PicturePicker} from './picture-library.js';
 import {React as R,ReactDOM,parseFont,art,extraArt} from '../vendor/engine.js';
 import {loadFonts,outlineData} from '../../assets/message-layout.js';
 import {newDocument,newSplash,block,clone,uid,formats,themes,textAlignment,splashStyles,imageShapes,comparisonUnits,maxImageSize,switchFormat,normalizeDocument,sheetPlan} from './model.js';
-import {compose,framePath,sceneMarkup,signSVG,sheetSVG} from './scene.js?v=a5ad';
+import {compose,framePath,sceneMarkup,signSVG,sheetSVG} from './scene.js?v=frame1';
 import {listSaved,saveRecord,deleteRecord,packedDocument,thumbnailURL,download,readPicture,verifyAssets} from './storage.js';
 import {makePDF,printSheet} from './export.js?v=pattern';
 import {isDeleteShortcut,reorderBlocks,insertionBefore,resizeImageCentered,centerImage,placeImage,panPhoto} from './interactions.js?v=pattern';
 const h=R.createElement;
 const readDesignerPicture=file=>file.type==='image/svg+xml'||/\.svg$/i.test(file.name)?readGraphic(file):readPicture(file);
-const icons={lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',unlock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 7.5-2M12 14v3',move:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',crop:'M6 2v16h16M2 6h16v16',grip:'M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01',alignLeft:'M4 5h16M4 10h10M4 15h16M4 20h10',alignCenter:'M4 5h16M7 10h10M4 15h16M7 20h10',alignRight:'M4 5h16M10 10h10M4 15h16M10 20h10',plus:'M12 5v14M5 12h14',folder:'M3 7V5h7l2 2h9v13H3Z',save:'M5 3h12l4 4v14H3V3ZM7 3v6h10V3M7 21v-8h10v8',undo:'M8 5 3 10l5 5M3 10h10a7 7 0 0 1 7 7',redo:'m16 5 5 5-5 5M21 10H11a7 7 0 0 0-7 7',print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6Z',image:'M3 3h18v18H3ZM3 17l6-6 4 4 3-3 5 5M16 7h.01',text:'M4 5h16M12 5v15M8 20h8',chevron:'m8 4 8 8-8 8',close:'m6 6 12 12M6 18 18 6',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',arrow:'M12 4v16M5 11l7-7 7 7',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',copy:'M8 8h13v13H8ZM3 16V3h13',check:'m4 12 5 5L20 6',spark:'m12 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3Z',expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
+const icons={
+  frameLeft:'M3 2v20M6 5h9v5H6zM6 14h15v5H6z',
+  frameCenter:'M12 2v3m0 5v4m0 5v3M7 5h10v5H7zM3 14h18v5H3z',
+  frameRight:'M21 2v20M9 5h9v5H9zM3 14h15v5H3z',
+  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',unlock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 7.5-2M12 14v3',move:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',crop:'M6 2v16h16M2 6h16v16',grip:'M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01',alignLeft:'M4 5h16M4 10h10M4 15h16M4 20h10',alignCenter:'M4 5h16M7 10h10M4 15h16M7 20h10',alignRight:'M4 5h16M10 10h10M4 15h16M10 20h10',plus:'M12 5v14M5 12h14',folder:'M3 7V5h7l2 2h9v13H3Z',save:'M5 3h12l4 4v14H3V3ZM7 3v6h10V3M7 21v-8h10v8',undo:'M8 5 3 10l5 5M3 10h10a7 7 0 0 1 7 7',redo:'m16 5 5 5-5 5M21 10H11a7 7 0 0 0-7 7',print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6Z',image:'M3 3h18v18H3ZM3 17l6-6 4 4 3-3 5 5M16 7h.01',text:'M4 5h16M12 5v15M8 20h8',chevron:'m8 4 8 8-8 8',close:'m6 6 12 12M6 18 18 6',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',arrow:'M12 4v16M5 11l7-7 7 7',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',copy:'M8 8h13v13H8ZM3 16V3h13',check:'m4 12 5 5L20 6',spark:'m12 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3Z',expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'};
 const Icon=({name,...props})=>h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true,...props},h('path',{d:icons[name]||icons.spark}));
 const Button=({icon,children,className='',...p})=>h('button',{type:'button',className:'button '+className,...p},icon&&h(Icon,{name:icon}),children);
 const Field=({label,children,hint})=>h('label',{className:'field'},h('span',{className:'label'},label),children,hint&&h('small',null,hint));
@@ -566,6 +570,13 @@ function App({font,initialDocument,initialFiles,editorRef,offerEditor=false,guid
               ['center','Centrera text','alignCenter'],['right','Högerställ','alignRight']
             ].map(([value,label,icon])=>h(Button,{key:value,icon,className:textAlignment(activeBlock)===value?'chosen':'',
               'aria-label':label,title:label,'aria-pressed':textAlignment(activeBlock)===value,onClick:()=>setTextAlignment(value)},value==='auto'?'Auto':null))))),
+          doc.format==='a5-landscape'&&h('fieldset',{className:'icon-choices frame-placement'},
+            h('legend',null,'Textrutans placering'),
+            h('div',null,[['left','Vänster','frameLeft'],['center','Mitten','frameCenter'],['right','Höger','frameRight']].map(([value,label,icon])=>{
+              const chosen=scene.typography?.find(b=>b.id===selected)?.placement===value;
+              return h(Button,{key:value,icon,'aria-pressed':chosen,className:chosen?'chosen':'',onClick:()=>setBlock('frameAlign',value)},label);
+            })),
+            activeBlock.width===100&&h('p',{className:'hint'},'Rutan har full bredd. Dra i handtaget nedtill för att göra den smalare.')),
           controlGroup('Textfärg',
             h('div',{className:'field'},h('span',{className:'label'},'Textfärg'),h('div',{className:'text-swatches',role:'group','aria-label':'Textfärg'},[['default',doc.background==='white'?'Svart':'Vit',doc.background==='white'?'#000000':'#ffffff'],['red','Röd','#d2232a'],...(doc.background==='white'?[]:[['yellow','Gul','#ffb445'],['lightblue','Ljusblå','#d6f2f5']])].map(([value,label,color])=>{const actual=doc.background==='white'&&['yellow','lightblue'].includes(activeBlock.color)?'default':activeBlock.color;return h('button',{key:value,type:'button',className:'text-swatch'+(actual===value?' selected':''),style:{background:color,color:['#000000','#d2232a'].includes(color)?'#fff':'#172d46'},'aria-label':label,title:label,'aria-pressed':actual===value,onClick:()=>setBlock('color',value)},actual===value&&h(Icon,{name:'check'}));}))))):
         activeImage?h('div',{className:'image-inspector'},

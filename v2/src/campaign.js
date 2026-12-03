@@ -73,11 +73,19 @@ function fitGroup(items,hits,area) {
   const bounds=itemBounds(items);
   if(!bounds)return {items:[],hits:[]};
   const {left,right,top,bottom}=bounds;
-  const scale=Math.min(area.w/Math.max(1,right-left),area.h/Math.max(1,bottom-top),1.25);
+  const anchored=hits.filter(hit=>hit.frameAlign);
+  const scale=Math.min(area.w/Math.max(1,right-left),area.h/Math.max(1,bottom-top),anchored.length?1:1.25);
   const x=area.x+(area.w-(right-left)*scale)/2-left*scale,y=area.y+(area.h-(bottom-top)*scale)/2-top*scale;
-  const transform=d=>path(d).scale(scale).translate(x,y).toString();
-  const box=b=>({...b,x:b.x*scale+x,y:b.y*scale+y,w:b.w*scale,h:b.h*scale});
-  return {items:items.map(i=>i.kind==='image'?{...box(i),photo:box(i.photo),clip:transform(i.clip)}:{...i,d:transform(i.d)}),hits:hits.map(box)};
+  // A ribbon changes the height available to each group. Keep explicitly
+  // aligned frames attached to their horizontal guide as the group shrinks.
+  const offsets=new Map();
+  for(const hit of anchored){
+    const fraction=hit.frameAlign==='left'?0:hit.frameAlign==='right'?1:.5;
+    offsets.set(hit.id,(hit.x+hit.w*fraction)*(1-scale));
+  }
+  const transform=(d,id)=>path(d).scale(scale).translate(offsets.get(id)??x,y).toString();
+  const box=b=>({...b,x:b.x*scale+(offsets.get(b.id)??x),y:b.y*scale+y,w:b.w*scale,h:b.h*scale});
+  return {items:items.map(i=>i.kind==='image'?{...box(i),photo:box(i.photo),clip:transform(i.clip)}:{...i,d:transform(i.d,i.textBlockId)}),hits:hits.map(box)};
 }
 export function applyCampaign(scene,doc,files,split,contentStart=1) {
   const {width,height}=scene, decorations=[],graphics=[];

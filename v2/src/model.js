@@ -99,7 +99,7 @@ export function normalizeDocument(input) {
   if(!['blue','white'].includes(d.background)||!themes.some(t=>t.id===d.theme)||d.themeVersion!==1) throw Error('Skyltens tema stöds inte av denna version.');
   if(typeof d.name!=='string'||d.name.length>100||!Array.isArray(d.blocks)||d.blocks.length>8) throw Error('Ogiltig skyltfil.');
   if(new Set(d.blocks.map(b=>b.id)).size!==d.blocks.length) throw Error('Textblocken har dubbla identiteter.');
-  for(const b of d.blocks) if(typeof b.id!=='string'||typeof b.text!=='string'||b.text.length>2000||!['headline','subtitle','body'].includes(b.role)||!finite(b.size,40,180)||!finite(b.leading,1,2)||!finite(b.gap,0,100)||!finite(b.width,50,100)||!['left','center','right'].includes(b.align)||!['default','red','yellow','lightblue'].includes(b.color)) throw Error('Textblockets inställningar är ogiltiga.');
+  for(const b of d.blocks) if(typeof b.id!=='string'||typeof b.text!=='string'||b.text.length>2000||!['headline','subtitle','body'].includes(b.role)||!finite(b.size,40,180)||!finite(b.leading,1,2)||!finite(b.gap,0,100)||!finite(b.width,50,100)||!['left','center','right'].includes(b.align)||(b.frameAlign!==undefined&&!['left','center','right'].includes(b.frameAlign))||!['default','red','yellow','lightblue'].includes(b.color)) throw Error('Textblockets inställningar är ogiltiga.');
   if(!d.layout||!finite(d.layout.position,0,100)||!['none','warning','arrow-left','arrow-right','arrow-up','arrow-down'].includes(d.layout.icon)) throw Error('Ogiltig textplacering.');
   // Older 2.0 signs and their format variants used a single unnamed photo.
   if(d.images===undefined) d.images=d.image?[{...d.image,id:'image'}]:[];

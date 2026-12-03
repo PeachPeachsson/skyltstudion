@@ -1,5 +1,5 @@
 import {React as R} from '../vendor/engine.js';
-import {compose,signSVG} from './scene.js?v=a5ad';
+import {compose,signSVG} from './scene.js?v=frame1';
 import {newDocument,normalizeDocument,uid} from './model.js';
 import {applyDecoration,applyLayout,atFormat,landscape,messageDesign,offerDesign} from './campaign-layout.js';
 import {christmas} from './campaign.js';

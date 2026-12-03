@@ -239,18 +239,20 @@ export function compose(doc,font,files,{offerEditor=false,overlay=false,template
     y+=b.gap;
     const mode=textAlignment(b.block);
     const align=mode==='auto'?(sideAlign||'center'):mode;
-    const inset=sideAlign==='left'?0:sideAlign==='right'?columnWidth-b.width:(columnWidth-b.width)/2;
+    const frameAlign=doc.format==='a5-landscape'?b.block.frameAlign:undefined;
+    const placement=frameAlign||sideAlign||'center';
+    const inset=placement==='left'?0:placement==='right'?columnWidth-b.width:(columnWidth-b.width)/2;
     const x=left+inset;
     const color={default:fg,red:'#d2232a',yellow:white?'#000000':'#ffb445',lightblue:white?'#000000':'#d6f2f5'}[b.block.color];
-    hits.push({id:b.block.id,x,y:y-8,w:b.width,h:Math.max(b.height+16,40)});
+    hits.push({id:b.block.id,x,y:y-8,w:b.width,h:Math.max(b.height+16,40),frameAlign});
     for(let i=0;i<b.outlines.length;i++) {
       const outline=b.outlines[i]; if(!outline)continue;
       const box=outline.getBoundingBox();
       const tx=align==='left'?x-box.x1:align==='right'?x+b.width-box.x2:x+(b.width-box.x1-box.x2)/2;
-      items.push({d:path(outlineData(outline)).translate(tx,y+b.ascent+i*b.lineHeight).toString(),fill:color});
+      items.push({d:path(outlineData(outline)).translate(tx,y+b.ascent+i*b.lineHeight).toString(),fill:color,...(frameAlign?{textBlockId:b.block.id}:{})});
     }
     if(b===blocks[0])split=items.length;
-    typography.push({id:b.block.id,size:b.size,x,y,width:b.width,height:b.height}); y+=b.height;
+    typography.push({id:b.block.id,size:b.size,x,y,width:b.width,height:b.height,placement}); y+=b.height;
   }
   if(hits.some(b=>b.kind!=='image'&&wrapped.some(image=>b.x<image.x+image.w&&b.x+b.w>image.x&&b.y<image.y+image.h&&b.y+b.h>image.y)))
     warnings.push('Bilden och texten överlappar. Flytta bilden eller välj en snabbplacering.');
